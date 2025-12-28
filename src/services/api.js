@@ -49,3 +49,25 @@ export async function confirmWebpay(token_ws) {
   });
   return handleResponse(res);
 }
+
+export async function fetchDepartures(packageId) {
+  const res = await fetch(`${API_BASE_URL}/packages/${packageId}/departures`);
+  return handleResponse(res);
+}
+
+export async function fetchExtras(packageId, departureId) {
+  const url = departureId
+    ? `${API_BASE_URL}/packages/${packageId}/extras?departure_id=${departureId}`
+    : `${API_BASE_URL}/packages/${packageId}/extras`;
+  const res = await fetch(url);
+  return handleResponse(res);
+}
+
+export async function createHold(departureId, payload) {
+  const res = await fetch(`${API_BASE_URL}/departures/${departureId}/hold`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(res);
+}

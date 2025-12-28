@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 
 from typing import Optional
+from datetime import datetime, timedelta
 
 from . import models, schemas
 
@@ -103,3 +104,100 @@ def list_comments(db: Session, package_id: int) -> list[models.Comment]:
         .order_by(models.Comment.created_at.desc())
         .all()
     )
+
+
+def list_extras(db: Session, package_id: int, departure_id: Optional[int] = None) -> list[models.Extra]:
+    query = db.query(models.Extra).filter(models.Extra.package_id == package_id)
+    if departure_id is not None:
+        query = query.filter(models.Extra.departure_id == departure_id)
+    else:
+        query = query.filter(models.Extra.departure_id.is_(None))
+    return query.order_by(models.Extra.created_at.asc()).all()
+
+
+def create_extra(db: Session, payload: schemas.ExtraCreate) -> models.Extra:
+    extra = models.Extra(**payload.model_dump())
+    db.add(extra)
+    db.commit()
+    db.refresh(extra)
+    return extra
+
+
+def get_or_create_activity(db: Session, name: str) -> models.Activity:
+    act = db.query(models.Activity).filter(models.Activity.name == name).first()
+    if act:
+        return act
+    act = models.Activity(name=name)
+    db.add(act)
+    db.commit()
+    db.refresh(act)
+    return act
+
+
+def get_departure(db: Session, departure_id: int) -> Optional[models.Departure]:
+    return db.query(models.Departure).filter(models.Departure.id == departure_id).first()
+
+
+def list_departures(db: Session, package_id: int) -> list[models.Departure]:
+    cleanup_expired_holds(db, package_id=package_id)
+    return (
+        db.query(models.Departure)
+        .filter(models.Departure.package_id == package_id, models.Departure.is_active.is_(True))
+        .order_by(models.Departure.start_date.asc())
+        .all()
+    )
+
+
+def cleanup_expired_holds(db: Session, departure_id: Optional[int] = None, package_id: Optional[int] = None):
+    now = datetime.utcnow()
+    query = db.query(models.SeatHold).join(models.Departure)
+    query = query.filter(models.SeatHold.status == models.SeatHoldStatus.active, models.SeatHold.expires_at < now)
+    if departure_id:
+        query = query.filter(models.SeatHold.departure_id == departure_id)
+    if package_id:
+        query = query.filter(models.Departure.package_id == package_id)
+    expired = query.all()
+    for hold in expired:
+        hold.status = models.SeatHoldStatus.released
+        dep = hold.departure
+        dep.capacity_reserved = max(0, (dep.capacity_reserved or 0) - hold.quantity)
+    if expired:
+        db.commit()
+
+
+def create_seat_hold(db: Session, departure: models.Departure, quantity: int, buyer_name: Optional[str], buyer_email: Optional[str]) -> models.SeatHold:
+    cleanup_expired_holds(db, departure_id=departure.id)
+    available = (departure.capacity_total or 0) - (departure.capacity_reserved or 0)
+    if quantity > available:
+        raise ValueError("No hay cupos suficientes para esta salida.")
+    hold = models.SeatHold(
+        departure_id=departure.id,
+        quantity=quantity,
+        buyer_name=buyer_name,
+        buyer_email=buyer_email,
+        expires_at=datetime.utcnow() + timedelta(minutes=10),
+    )
+    departure.capacity_reserved = (departure.capacity_reserved or 0) + quantity
+    db.add(hold)
+    db.commit()
+    db.refresh(hold)
+    return hold
+
+
+def get_seat_hold(db: Session, hold_id: int) -> Optional[models.SeatHold]:
+    return db.query(models.SeatHold).filter(models.SeatHold.id == hold_id).first()
+
+
+def release_hold(db: Session, hold: models.SeatHold):
+    if hold.status != models.SeatHoldStatus.active:
+        return
+    hold.status = models.SeatHoldStatus.released
+    dep = hold.departure
+    dep.capacity_reserved = max(0, (dep.capacity_reserved or 0) - hold.quantity)
+    db.commit()
+
+
+def mark_hold_converted(db: Session, hold: models.SeatHold):
+    if hold.status == models.SeatHoldStatus.active:
+        hold.status = models.SeatHoldStatus.converted
+        db.commit()

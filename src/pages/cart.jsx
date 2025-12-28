@@ -23,6 +23,9 @@ export default function Cart(){
     const { state } = useLocation();
     const hasData = Boolean(state && state.total);
     const navigate = useNavigate();
+    const depositPercent = state?.depositPercent ?? 50;
+    const depositAmount = state?.deposit ?? (state?.total ? state.total * (depositPercent / 100) : 0);
+    const isHoldExpired = state?.holdExpiresAt ? new Date(state.holdExpiresAt).getTime() < Date.now() : false;
 
     return (
         <>
@@ -57,6 +60,12 @@ export default function Cart(){
                                     <p><span className="font-semibold">Fechas:</span> {formatDate(state.startDate)} - {formatDate(state.endDate)}</p>
                                     <p><span className="font-semibold">Personas:</span> {state.adults} adultos {state.children > 0 ? `, ${state.children} niños` : ''}</p>
                                     <p><span className="font-semibold">Extras:</span> {state.extras && state.extras.length ? state.extras.join(', ') : 'Sin extras'}</p>
+                                    {state.title && <p><span className="font-semibold">Tour:</span> {state.title}</p>}
+                                    {state.holdExpiresAt && (
+                                        <p className={`text-sm ${isHoldExpired ? 'text-red-500' : 'text-slate-500'}`}>
+                                            Cupo bloqueado hasta {new Date(state.holdExpiresAt).toLocaleTimeString('es-CL')}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
@@ -68,14 +77,20 @@ export default function Cart(){
                                         <span className="font-semibold">{formatPrice(state.total, state.currency)}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span>Anticipo (50%)</span>
-                                        <span className="font-semibold text-red-500">{formatPrice(state.deposit, state.currency)}</span>
+                                        <span>Anticipo ({depositPercent}%)</span>
+                                        <span className="font-semibold text-red-500">{formatPrice(depositAmount, state.currency)}</span>
                                     </div>
                                 </div>
                                 <div className="mt-4 space-y-2">
                                     <button
                                         type="button"
-                                        onClick={()=>navigate('/checkout', { state })}
+                                        onClick={()=>{
+                                            if(isHoldExpired){
+                                                alert('El cupo expiró, selecciona nuevamente.');
+                                                return;
+                                            }
+                                            navigate('/checkout', { state: { ...state, deposit: depositAmount, depositPercent } });
+                                        }}
                                         className={`w-full py-2 px-4 rounded-md ${hasData ? 'bg-red-500 text-white' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}`}
                                         disabled={!hasData}
                                     >

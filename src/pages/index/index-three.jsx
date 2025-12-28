@@ -148,16 +148,24 @@ export default function IndexThree(){
                 </div>
 
                 <div className="grid lg:grid-cols-4 md:grid-cols-3 sm:grid-cols-2 grid-cols-1 relative mt-6 gap-6">
-                    {topDestination.map((item,index)=>{
+                    {loading && <p className="text-center text-slate-400 col-span-full">Cargando destinos...</p>}
+                    {error && <p className="text-center text-red-500 col-span-full">{error}</p>}
+                    {!loading && !error && packages.slice(0,8).map((item,index)=>{
+                        const cover = item.images?.[0]?.url || item.hero_image_url || '';
+                        const place = item.destination?.name || item.title;
                         return(
-                            <div className="group relative overflow-hidden rounded-md shadow dark:shadow-gray-800" key={index}>
-                                <img src={item.image} className="scale-125 group-hover:scale-100 duration-500" alt=""/>
+                            <Link to={`/tour-detail-one/${item.id}`} className="group relative overflow-hidden rounded-md shadow dark:shadow-gray-800 block" key={index}>
+                                {cover ? (
+                                    <img src={cover} className="scale-125 group-hover:scale-100 duration-500 w-full h-[220px] object-cover" alt={place}/>
+                                ) : (
+                                    <div className="h-[220px] bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-500">Sin imagen</div>
+                                )}
                                 <div className="absolute inset-0 bg-gradient-to-b to-slate-900 from-transparent opacity-0 group-hover:opacity-100 duration-500"></div>
                                 <div className="absolute p-4 bottom-0 start-0">
-                                    <Link to="" className="text-lg font-medium text-white hover:text-red-500 duration-500 ease-in-out">{item.place}</Link>
-                                    <p className="text-white/70 group-hover:text-white text-sm duration-500">{item.hotels}</p>
+                                    <span className="text-lg font-medium text-white hover:text-red-300 duration-500 ease-in-out">{place}</span>
+                                    <p className="text-white/70 group-hover:text-white text-sm duration-500">{item.summary || 'Ver detalle del tour'}</p>
                                 </div>
-                            </div>
+                            </Link>
                         )
                     })}
                 </div>
@@ -210,7 +218,7 @@ export default function IndexThree(){
                                     <div className="mt-3 pt-3 flex justify-between items-center border-t border-slate-100 dark:border-gray-800">
                                         <h5 className="text-lg font-medium text-red-500">{formatPrice(item.price_cents, item.currency)}</h5>
 
-                                        <Link to="" className="text-slate-400 hover:text-red-500">Explore Now <i className="mdi mdi-arrow-right"></i></Link>
+                                        <Link to={`/tour-detail-one/${item.id}`} className="text-slate-400 hover:text-red-500">Explore Now <i className="mdi mdi-arrow-right"></i></Link>
                                     </div>
                                 </div>
                             </div>

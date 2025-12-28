@@ -42,7 +42,7 @@ export default function TourDetailOne(){
     const formatPrice = useMemo(
         () => (priceCents, currency = "USD") => {
             if (priceCents == null) return "";
-            const amount = priceCents / 100;
+            const amount = currency === "CLP" ? priceCents : priceCents / 100;
             return new Intl.NumberFormat("es-CL", {
                 style: "currency",
                 currency,
@@ -124,6 +124,15 @@ export default function TourDetailOne(){
                         </div>
 
                         <h5 className="text-2xl font-semibold mt-5">{data?.title ? data.title : 'Tour'}</h5>
+                        {data?.activities && data.activities.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mt-2">
+                                {data.activities.map((act)=>(
+                                    <span key={act.id} className="px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-600 dark:bg-red-500/10 dark:text-red-200">
+                                        {act.name}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
                         <p className="flex items-center text-slate-400 font-medium mt-2"><FiMapPin className="size-4 me-1"></FiMapPin> {data?.place || data?.destination?.name || 'Ubicación no disponible'}</p>
                         <p className="text-red-500 font-semibold mt-2">{formatPrice(data?.price_cents, data?.currency)}</p>
 
@@ -266,16 +275,12 @@ export default function TourDetailOne(){
 
                     <DetailSidebar
                         mapUrl={data?.map_embed || data?.mapEmbed}
-                        priceStr={formatPrice(data?.price_cents, data?.currency)}
-                        priceValue={
-                            data?.price_cents
-                                ? data.currency === "CLP"
-                                    ? data.price_cents
-                                    : data.price_cents / 100
-                                : null
-                        }
+                        priceCents={data?.price_cents}
                         priceCurrency={data?.currency}
                         destination={`${data?.place || data?.destination?.name || ''}${data?.title ? ' - ' + data.title : ''}`}
+                        packageId={data?.id}
+                        depositPercentDefault={data?.deposit_percent_default || 50}
+                        title={data?.title}
                     />
                 </div>
             </div>

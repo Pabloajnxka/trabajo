@@ -69,6 +69,37 @@ def get_package(package_id: int, db: Session = Depends(get_db)):
     return package
 
 
+@app.get("/packages/{package_id}/departures", response_model=list[schemas.DepartureRead])
+def list_departures(package_id: int, db: Session = Depends(get_db)):
+    package = crud.get_package(db, package_id)
+    if not package:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paquete no encontrado.")
+    return crud.list_departures(db, package_id)
+
+
+@app.post("/departures/{departure_id}/hold", response_model=schemas.SeatHoldRead, status_code=status.HTTP_201_CREATED)
+def create_hold(departure_id: int, payload: schemas.SeatHoldCreate, db: Session = Depends(get_db)):
+    departure = crud.get_departure(db, departure_id)
+    if not departure or not departure.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Salida no encontrada.")
+    crud.cleanup_expired_holds(db, departure_id=departure_id)
+    try:
+        hold = crud.create_seat_hold(db, departure, payload.quantity, payload.buyer_name, payload.buyer_email)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    available = (departure.capacity_total or 0) - (departure.capacity_reserved or 0)
+    deposit_percent = departure.deposit_percent if departure.deposit_percent is not None else departure.package.deposit_percent_default
+    return schemas.SeatHoldRead(
+        id=hold.id,
+        departure_id=hold.departure_id,
+        quantity=hold.quantity,
+        expires_at=hold.expires_at,
+        status=hold.status.value,
+        capacity_available=available,
+        deposit_percent=deposit_percent,
+    )
+
+
 @app.post("/customers", response_model=schemas.CustomerRead, status_code=status.HTTP_201_CREATED)
 def create_customer(payload: schemas.CustomerCreate, db: Session = Depends(get_db)):
     existing = db.query(models.Customer).filter(models.Customer.email == payload.email).first()
@@ -135,6 +166,19 @@ def list_comments(package_id: int, db: Session = Depends(get_db)):
     if not package:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paquete no encontrado.")
     return crud.list_comments(db, package_id)
+
+
+@app.get("/packages/{package_id}/extras", response_model=list[schemas.ExtraRead])
+def list_extras(package_id: int, departure_id: int | None = None, db: Session = Depends(get_db)):
+    package = crud.get_package(db, package_id)
+    if not package:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paquete no encontrado.")
+    return crud.list_extras(db, package_id, departure_id)
+
+
+@app.get("/activities", response_model=list[schemas.ActivityRead])
+def list_activities(db: Session = Depends(get_db)):
+    return db.query(models.Activity).order_by(models.Activity.name.asc()).all()
 
 
 @app.post("/payments/webpay/init", response_model=schemas.PurchaseInitResponse)

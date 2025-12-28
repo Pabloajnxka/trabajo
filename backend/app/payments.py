@@ -8,7 +8,7 @@ from transbank.common.options import WebpayOptions
 from transbank.webpay.webpay_plus.transaction import Transaction
 
 from .config import settings
-from . import models, schemas
+from . import models, schemas, crud
 
 
 def peso_amount_from_cents(amount_cents: int, currency: str) -> int:
@@ -18,6 +18,20 @@ def peso_amount_from_cents(amount_cents: int, currency: str) -> int:
     return int(amount_cents)
 
 
+def resolve_deposit_percent(package: models.Package, departure: models.Departure | None) -> int:
+    if departure and departure.deposit_percent is not None:
+        return departure.deposit_percent
+    if package.deposit_percent_default is not None:
+        return package.deposit_percent_default
+    return 100
+
+
+def resolve_price_cents(package: models.Package, departure: models.Departure | None) -> int:
+    if departure and departure.price_cents is not None:
+        return departure.price_cents
+    return package.price_cents
+
+
 def init_transaction(db: Session, payload: schemas.PurchaseInit) -> schemas.PurchaseInitResponse:
     if payload.currency != "CLP":
         raise HTTPException(
@@ -25,18 +39,67 @@ def init_transaction(db: Session, payload: schemas.PurchaseInit) -> schemas.Purc
             detail="Webpay demo solo acepta CLP.",
         )
 
+    package = None
+    departure = None
+
+    if payload.package_id:
+        package = crud.get_package(db, payload.package_id)
+        if not package or not package.is_active:
+            raise HTTPException(status_code=404, detail="Paquete no encontrado o inactivo.")
+    else:
+        raise HTTPException(status_code=400, detail="Se requiere package_id para iniciar el pago.")
+
+    if payload.departure_id:
+        departure = crud.get_departure(db, payload.departure_id)
+        if not departure or not departure.is_active or departure.package_id != package.id:
+            raise HTTPException(status_code=404, detail="Salida no encontrada para este paquete.")
+
+    # Gestionar hold / cupos
+    hold = None
+    quantity = payload.quantity or 1
+    if departure:
+        if payload.hold_id:
+            hold = crud.get_seat_hold(db, payload.hold_id)
+            if not hold or hold.departure_id != departure.id:
+                raise HTTPException(status_code=404, detail="Hold no válido para esta salida.")
+            # limpiar expirados y revalidar
+            crud.cleanup_expired_holds(db, departure_id=departure.id)
+            if hold.status != models.SeatHoldStatus.active or hold.expires_at <= datetime.utcnow():
+                crud.release_hold(db, hold)
+                raise HTTPException(status_code=400, detail="El hold expiró, selecciona cupos nuevamente.")
+        else:
+            try:
+                hold = crud.create_seat_hold(
+                    db,
+                    departure=departure,
+                    quantity=quantity,
+                    buyer_name=payload.buyer_name,
+                    buyer_email=payload.buyer_email,
+                )
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+
+    deposit_percent = resolve_deposit_percent(package, departure)
+    price_cents = resolve_price_cents(package, departure)
+    subtotal = price_cents * quantity
+    amount_cents = int(subtotal * (deposit_percent / 100))
+    amount = peso_amount_from_cents(amount_cents, "CLP")
+
     buy_order = uuid.uuid4().hex[:26]
     session_id = uuid.uuid4().hex[:26]
-    amount = peso_amount_from_cents(payload.amount_cents, payload.currency)
     return_base = payload.return_url or settings.webpay_return_base
     return_url = f"{return_base}?purchase_id={{purchase_id}}"
 
     purchase = models.Purchase(
         package_id=payload.package_id,
+        departure_id=payload.departure_id,
+        hold_id=hold.id if hold else None,
+        quantity=quantity,
+        deposit_percent=deposit_percent,
         buyer_name=payload.buyer_name,
         buyer_email=payload.buyer_email,
-        amount_cents=payload.amount_cents,
-        currency=payload.currency,
+        amount_cents=amount_cents,
+        currency="CLP",
         status=models.PurchaseStatus.created,
         buy_order=buy_order,
         session_id=session_id,
@@ -100,8 +163,16 @@ def confirm_transaction(db: Session, token_ws: str) -> models.Purchase:
 
     if resp.get("response_code") == 0:
         purchase.status = models.PurchaseStatus.approved
+        if purchase.hold_id:
+            hold = crud.get_seat_hold(db, purchase.hold_id)
+            if hold:
+                crud.mark_hold_converted(db, hold)
     else:
         purchase.status = models.PurchaseStatus.rejected
+        if purchase.hold_id:
+            hold = crud.get_seat_hold(db, purchase.hold_id)
+            if hold:
+                crud.release_hold(db, hold)
 
     db.commit()
     db.refresh(purchase)

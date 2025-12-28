@@ -59,6 +59,7 @@ class PackageBase(BaseModel):
     available_slots: Optional[int] = None
     start_date: Optional[datetime] = None
     end_date: Optional[datetime] = None
+    deposit_percent_default: Optional[int] = None
     is_active: bool = True
     hero_image_url: Optional[str] = None
     map_embed: Optional[str] = None
@@ -76,6 +77,8 @@ class PackageRead(PackageBase):
     created_at: datetime
     updated_at: datetime
     destination: Optional[DestinationRead] = None
+    extras: Optional[List["ExtraRead"]] = None
+    activities: Optional[List["ActivityRead"]] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -140,8 +143,78 @@ class CommentRead(CommentBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class DepartureBase(BaseModel):
+    package_id: int
+    start_date: datetime
+    end_date: Optional[datetime] = None
+    capacity_total: int
+    price_cents: Optional[int] = None
+    deposit_percent: Optional[int] = None
+    is_active: bool = True
+
+
+class DepartureCreate(DepartureBase):
+    pass
+
+
+class DepartureRead(DepartureBase):
+    id: int
+    capacity_reserved: int
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SeatHoldCreate(BaseModel):
+    quantity: int = Field(gt=0)
+    buyer_name: Optional[str] = None
+    buyer_email: Optional[EmailStr] = None
+
+
+class SeatHoldRead(BaseModel):
+    id: int
+    departure_id: int
+    quantity: int
+    expires_at: datetime
+    status: str
+    capacity_available: int
+    deposit_percent: Optional[int] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ExtraBase(BaseModel):
+    package_id: int
+    departure_id: Optional[int] = None
+    name: str
+    price_cents: int
+    per_person: bool = True
+
+
+class ExtraCreate(ExtraBase):
+    pass
+
+
+class ExtraRead(ExtraBase):
+    id: int
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ActivityRead(BaseModel):
+    id: int
+    name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class PurchaseInit(BaseModel):
     package_id: Optional[int] = None
+    departure_id: Optional[int] = None
+    hold_id: Optional[int] = None
+    quantity: int = 1
     amount_cents: int
     currency: str = "CLP"
     buyer_name: Optional[str] = None
@@ -162,6 +235,10 @@ class PurchaseConfirm(BaseModel):
 class PurchaseRead(BaseModel):
     id: int
     package_id: Optional[int] = None
+    departure_id: Optional[int] = None
+    hold_id: Optional[int] = None
+    quantity: int = 1
+    deposit_percent: Optional[int] = None
     amount_cents: int
     currency: str
     status: str

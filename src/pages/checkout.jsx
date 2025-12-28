@@ -34,6 +34,9 @@ export default function Checkout(){
     });
     const [error, setError] = React.useState('');
     const [loading, setLoading] = React.useState(false);
+    const depositPercent = state?.depositPercent ?? 50;
+    const depositAmount = state?.deposit ?? (state?.total ? state.total * (depositPercent / 100) : 0);
+    const isHoldExpired = state?.holdExpiresAt ? new Date(state.holdExpiresAt).getTime() < Date.now() : false;
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -53,10 +56,18 @@ export default function Checkout(){
         }
         setError('');
         setLoading(true);
-        const amountBase = state?.deposit ?? state?.total ?? 0;
+        if(isHoldExpired){
+            setError('El cupo expiró, vuelve a seleccionar la salida.');
+            setLoading(false);
+            return;
+        }
+        const amountBase = depositAmount || state?.total || 0;
         const amountCents = Math.round(Number(amountBase) * 100);
         const payload = {
             package_id: state?.packageId || state?.id || null,
+            departure_id: state?.departureId || null,
+            hold_id: state?.holdId || null,
+            quantity: state?.totalPeople || state?.adults || 1,
             amount_cents: amountCents,
             currency: state?.currency || 'CLP',
             buyer_name: `${form.nombre} ${form.apellido}`.trim(),
@@ -151,9 +162,14 @@ export default function Checkout(){
                                         <span className="font-semibold">{formatPrice(state.total, state.currency)}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span>Anticipo (50%)</span>
-                                        <span className="font-semibold text-red-500">{formatPrice(state.deposit, state.currency)}</span>
+                                        <span>Anticipo ({depositPercent}%)</span>
+                                        <span className="font-semibold text-red-500">{formatPrice(depositAmount, state.currency)}</span>
                                     </div>
+                                    {state.holdExpiresAt && (
+                                        <p className={`text-xs ${isHoldExpired ? 'text-red-500' : 'text-slate-500'}`}>
+                                            Cupo reservado hasta {new Date(state.holdExpiresAt).toLocaleTimeString('es-CL')}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="mt-4">
                                     <Link to="/cart" className="text-red-500 font-semibold hover:underline text-sm">Volver al carrito</Link>

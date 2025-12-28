@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import re
 from typing import Dict, List
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 
 from .database import Base, SessionLocal, engine
-from .models import Destination, Package, PackageDetail, PackageFaq, PackageImage
+from .models import Destination, Package, PackageDetail, PackageFaq, PackageImage, Departure, Extra, Activity, PackageActivity
 
 # Dataset adaptado desde src/data/data.js con URLs públicas
 RAW_PACKAGES: List[Dict] = [
@@ -28,6 +29,10 @@ RAW_PACKAGES: List[Dict] = [
             "https://images.unsplash.com/photo-1508264165352-258859e62245?auto=format&fit=crop&w=1200&q=80",
             "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80",
         ],
+        "extras": [
+            {"name": "Almuerzo parrillada", "price_cents": 1999000, "per_person": True},
+            {"name": "Bata de baño", "price_cents": 800000, "per_person": True},
+        ],
         "details": [
             {"name": "Duración", "title": "5 Horas"},
             {"name": "Tipo", "title": "Aventura"},
@@ -42,6 +47,7 @@ RAW_PACKAGES: List[Dict] = [
             {"question": "¿Qué sucede cuando recibo un pedido?", "answer": "Existen muchas variantes de pasajes de Lorem Ipsum disponibles, pero la mayoría han sufrido algún tipo de alteración."},
             {"question": "¿Cómo funciona?", "answer": "Existen muchas variantes de pasajes de Lorem Ipsum disponibles, pero la mayoría han sufrido algún tipo de alteración."},
         ],
+        "activities": ["Caminata", "Mirador", "Trekking"],
     },
     {
         "title": "Parque Nacional Torres del Paine",
@@ -60,6 +66,10 @@ RAW_PACKAGES: List[Dict] = [
             "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=1200&q=80",
             "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80",
         ],
+        "extras": [
+            {"name": "Box lunch", "price_cents": 1299000, "per_person": True},
+            {"name": "Traslado aeropuerto", "price_cents": 2599000, "per_person": False},
+        ],
         "details": [
             {"name": "Duración", "title": "8 Horas"},
             {"name": "Tipo", "title": "Trekking / Navegación"},
@@ -74,6 +84,7 @@ RAW_PACKAGES: List[Dict] = [
             {"question": "¿Incluye entradas al parque?", "answer": "Podemos gestionar el ticket CONAF; consúltanos para incorporarlo en la reserva."},
             {"question": "¿Hay opciones vegetarianas?", "answer": "Sí, el box lunch se adapta a preferencias o restricciones avisando con anticipación."},
         ],
+        "activities": ["Trekking", "Navegación", "Miradores"],
     },
     {
         "title": "Argentina + Termas Cacheuta",
@@ -91,6 +102,10 @@ RAW_PACKAGES: List[Dict] = [
             "https://images.unsplash.com/photo-1508264165352-258859e62245?auto=format&fit=crop&w=1200&q=80",
             "https://images.unsplash.com/photo-1505852679233-d9fd70aff56d?auto=format&fit=crop&w=1200&q=80",
         ],
+        "extras": [
+            {"name": "Parrillada libre", "price_cents": 1999000, "per_person": True},
+            {"name": "Traslado hotel", "price_cents": 1599000, "per_person": False},
+        ],
         "details": [
             {"name": "Duración", "title": "3 días / 2 noches"},
             {"name": "Tipo", "title": "Relajo + City tour"},
@@ -105,6 +120,7 @@ RAW_PACKAGES: List[Dict] = [
             {"question": "¿Se puede pagar en cuotas?", "answer": "Puedes reservar con el 50% y saldar en efectivo el día del viaje."},
             {"question": "¿Horarios de salida?", "answer": "Salida viernes, regreso domingo; salidas confirmadas 26-28 diciembre y todos los viernes de enero y febrero (confirmar cupo)."},
         ],
+        "activities": ["Termas", "City tour", "Gastronomía"],
     },
     {
         "title": "Museum of Modern Art",
@@ -228,6 +244,8 @@ def main() -> None:
         }
 
         for pkg in RAW_PACKAGES:
+            extras = pkg.get("extras") or [{"name": "Almuerzo", "price_cents": 1500000, "per_person": True}]
+            default_activities = ["Caminata", "Almuerzo", "Trekking"]
             dest_name = pkg["place"]
             destination = existing_destinations.get(dest_name.lower())
             if destination is None:
@@ -254,6 +272,7 @@ def main() -> None:
 
             slug = slugify(pkg["title"])
             existing_package = packages_by_slug.get(slug)
+            activity_names = pkg.get("activities") or default_activities
 
             if existing_package:
                 # update basic fields
@@ -261,6 +280,8 @@ def main() -> None:
                 existing_package.summary = pkg.get("summary")
                 existing_package.price_cents = int(pkg["price_cents"])
                 existing_package.currency = pkg.get("currency", "USD")
+                if existing_package.deposit_percent_default is None:
+                    existing_package.deposit_percent_default = pkg.get("deposit_percent_default", 50 if existing_package.currency == "CLP" else 100)
                 if pkg.get("hero_image_url"):
                     existing_package.hero_image_url = pkg.get("hero_image_url")
                 existing_package.map_embed = pkg.get("map_embed")
@@ -310,7 +331,32 @@ def main() -> None:
                             )
                         )
 
+                if not session.query(Extra).filter(Extra.package_id == existing_package.id).first():
+                    for extra in extras:
+                        session.add(
+                            Extra(
+                                package_id=existing_package.id,
+                                departure_id=None,
+                                name=extra["name"],
+                                price_cents=int(extra["price_cents"]),
+                                per_person=extra.get("per_person", True),
+                            )
+                        )
+
+                # Actividades
+                if activity_names:
+                    for act_name in activity_names:
+                        act = session.query(Activity).filter(Activity.name == act_name).first()
+                        if not act:
+                            act = Activity(name=act_name)
+                            session.add(act)
+                            session.flush()
+                        if act not in existing_package.activities:
+                            existing_package.activities.append(act)
+
                 print(f"Updated: {pkg['title']} ({slug})")
+                # asegurar salidas
+                ensure_departures(session, existing_package)
                 continue
 
             package = Package(
@@ -320,6 +366,7 @@ def main() -> None:
                 summary=pkg.get("summary"),
                 price_cents=int(pkg["price_cents"]),
                 currency=pkg.get("currency", "USD"),
+                deposit_percent_default=pkg.get("deposit_percent_default", 50 if pkg.get("currency", "USD") == "CLP" else 100),
                 hero_image_url=pkg.get("hero_image_url"),
                 map_embed=pkg.get("map_embed"),
                 available_slots=None,
@@ -371,12 +418,67 @@ def main() -> None:
             session.add(package)
             session.flush()
             packages_by_slug[slug] = package
+            if activity_names:
+                for act_name in activity_names:
+                    act = session.query(Activity).filter(Activity.name == act_name).first()
+                    if not act:
+                        act = Activity(name=act_name)
+                        session.add(act)
+                        session.flush()
+                    package.activities.append(act)
+            for extra in extras:
+                session.add(
+                    Extra(
+                        package_id=package.id,
+                        departure_id=None,
+                        name=extra["name"],
+                        price_cents=int(extra["price_cents"]),
+                        per_person=extra.get("per_person", True),
+                    )
+                )
+            ensure_departures(session, package)
             print(f"Inserted: {pkg['title']} ({slug})")
 
         session.commit()
         print("Seed completado.")
     finally:
         session.close()
+
+
+def ensure_departures(session, package: Package):
+    """Crea salidas de viernes a domingo para enero y febrero (año actual o siguiente)."""
+    existing = session.query(Departure).filter(Departure.package_id == package.id).all()
+    existing_starts = {dep.start_date.date() for dep in existing}
+
+    today = datetime.utcnow().date()
+    year = today.year if today.month <= 2 else today.year + 1
+    months = [1, 2]
+
+    for month in months:
+        # Recorre todos los días del mes y crea salidas viernes-domingo
+        day = 1
+        while True:
+            try:
+                current = datetime(year, month, day).date()
+            except ValueError:
+                break  # fin de mes
+            if current.weekday() == 4:  # 0 lunes, 4 viernes
+                start_date = current
+                end_date = current + timedelta(days=2)  # domingo
+                if start_date not in existing_starts:
+                    dep = Departure(
+                        package_id=package.id,
+                        start_date=datetime.combine(start_date, datetime.min.time()),
+                        end_date=datetime.combine(end_date, datetime.min.time()),
+                        capacity_total=20,
+                        capacity_reserved=0,
+                        price_cents=package.price_cents,
+                        deposit_percent=package.deposit_percent_default or 50,
+                        is_active=True,
+                    )
+                    session.add(dep)
+                    existing_starts.add(start_date)
+            day += 1
 
 
 if __name__ == "__main__":
