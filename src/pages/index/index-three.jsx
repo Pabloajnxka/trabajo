@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Link } from "react-router-dom";
 
 import Tagline from "../../components/tagline";
@@ -13,7 +13,8 @@ import { Swiper, SwiperSlide, } from 'swiper/react';
 import {Autoplay,EffectFade  } from 'swiper/modules';
 import 'swiper/swiper-bundle.css';
 
-import { packages, placeImage, topDestination } from "../../data/data";
+import { placeImage, topDestination } from "../../data/data";
+import { usePackages } from "../../hooks/usePackages";
 
 import TinySlider from "tiny-slider-react";
 import 'tiny-slider/dist/tiny-slider.css';
@@ -24,6 +25,20 @@ import "react-18-image-lightbox/style.css"
 import {FiInstagram, FiMapPin} from '../../assets/icons/vander'
 
 export default function IndexThree(){
+    const { packages, loading, error } = usePackages();
+    const formatPrice = useMemo(
+        () => (priceCents, currency = "USD") => {
+            if (priceCents == null) return "";
+            const amount = currency === "CLP" ? priceCents : priceCents / 100;
+            return new Intl.NumberFormat("es-CL", {
+                style: "currency",
+                currency,
+                minimumFractionDigits: currency === "CLP" ? 0 : 2,
+            }).format(amount);
+        },
+        []
+    );
+
     let [isOpen, setisOpen] = useState(false);
     let [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -87,7 +102,7 @@ export default function IndexThree(){
         <Navbar navclass="defaultscroll is-sticky tagline-height" navlight={true} manuclass="justify-end nav-light"/>
         <Swiper className="swiper-wrapper" loop={true} speed={2000} autoplay={{delay:4000}} effect="fade" modules={[Autoplay,EffectFade ]}>
             <SwiperSlide>
-                <section className="relative md:pt-48 md:pb-36 py-36 table w-full items-center bg-center bg-[url('../../assets/images/bg/4.jpg')]" id="home">
+                <section className="relative md:pt-48 md:pb-36 py-36 table w-full items-center bg-center bg-[url('../images/bg/4.jpg')]" id="home">
                     <div className="absolute inset-0 bg-slate-900/40"></div>
                     <div className="container relative">
                         <div className="grid grid-cols-1 text-center mb-12">
@@ -99,7 +114,7 @@ export default function IndexThree(){
                 </section>
             </SwiperSlide>
             <SwiperSlide>
-                <section className="relative md:pt-48 md:pb-36 py-36 table w-full items-center bg-center bg-[url('../../assets/images/bg/5.jpg')]" id="home">
+                <section className="relative md:pt-48 md:pb-36 py-36 table w-full items-center bg-center bg-[url('../images/bg/5.jpg')]" id="home">
                     <div className="absolute inset-0 bg-slate-900/40"></div>
                     <div className="container relative">
                         <div className="grid grid-cols-1 text-center mb-12">
@@ -111,7 +126,7 @@ export default function IndexThree(){
                 </section>
             </SwiperSlide>
             <SwiperSlide>
-                <section className="relative md:pt-48 md:pb-36 py-36 table w-full items-center bg-center bg-[url('../../assets/images/bg/6.jpg')]" id="home">
+                <section className="relative md:pt-48 md:pb-36 py-36 table w-full items-center bg-center bg-[url('../images/bg/6.jpg')]" id="home">
                     <div className="absolute inset-0 bg-slate-900/40"></div>
                     <div className="container relative">
                         <div className="grid grid-cols-1 text-center mb-12">
@@ -158,15 +173,17 @@ export default function IndexThree(){
                 </div>
 
                 <div className="grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 mt-6 gap-6">
-                    {packages.map((item,index)=>{
+                    {loading && <p className="text-center text-slate-400 w-full">Cargando paquetes...</p>}
+                    {error && <p className="text-center text-red-500 w-full">{error}</p>}
+                    {!loading && !error && packages.map((item,index)=>{
+                        const cover = item.images?.[0]?.url || item.hero_image_url || '';
                         return(
                             <div className="group rounded-md shadow dark:shadow-gray-700" key={index}>
                                 <div className="relative overflow-hidden rounded-md shadow dark:shadow-gray-700 mx-2 mt-2">
-                                    <img src={item.image} className="scale-125 group-hover:scale-100 duration-500" alt=""/>
-                                    {item.tagText && (
-                                        <div className="absolute top-0 start-0 p-4">
-                                            <span className="bg-red-500 text-white text-[12px] px-2.5 py-1 font-medium rounded-md h-5">{item.tagText}</span>
-                                        </div>
+                                    {cover ? (
+                                        <img src={cover} className="scale-125 group-hover:scale-100 duration-500 w-full h-[240px] object-cover" alt={item.title}/>
+                                    ) : (
+                                        <div className="h-[240px] bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-500">Sin imagen</div>
                                     )}
 
                                     <div className="absolute top-0 end-0 p-4">
@@ -175,7 +192,7 @@ export default function IndexThree(){
                                 </div>
 
                                 <div className="p-3">
-                                    <p className="flex items-center text-slate-400 font-medium mb-2"><FiMapPin className="text-red-500 size-4 me-1"></FiMapPin> {item.place}</p>
+                                    <p className="flex items-center text-slate-400 font-medium mb-2"><FiMapPin className="text-red-500 size-4 me-1"></FiMapPin> {item.place || item.destination?.name}</p>
                                     <Link to={`/tour-detail-one/${item.id}`} className="text-lg font-medium hover:text-red-500 duration-500 ease-in-out">{item.title}</Link>
 
                                     <div className="flex items-center mt-2">
@@ -191,7 +208,7 @@ export default function IndexThree(){
                                     </div>
                                     
                                     <div className="mt-3 pt-3 flex justify-between items-center border-t border-slate-100 dark:border-gray-800">
-                                        <h5 className="text-lg font-medium text-red-500">{item.amount}</h5>
+                                        <h5 className="text-lg font-medium text-red-500">{formatPrice(item.price_cents, item.currency)}</h5>
 
                                         <Link to="" className="text-slate-400 hover:text-red-500">Explore Now <i className="mdi mdi-arrow-right"></i></Link>
                                     </div>

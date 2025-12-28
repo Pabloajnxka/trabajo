@@ -9,7 +9,7 @@ import user from '../../assets/images/client/07.jpg'
 export default function LockScreen(){
     return(
         <>
-        <section className="md:h-screen py-36 flex items-center bg-[url('../../assets/images/bg/6.jpg')] bg-no-repeat bg-center bg-cover">
+        <section className="md:h-screen py-36 flex items-center bg-[url('../images/bg/6.jpg')] bg-no-repeat bg-center bg-cover">
             <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black"></div>
             <div className="container relative">
                 <div className="flex justify-center">

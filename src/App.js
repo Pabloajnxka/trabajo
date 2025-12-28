@@ -41,6 +41,9 @@ import Blogs from './pages/blog/blogs'
 import BlogStandard from './pages/blog/blog-standard'
 import BlogDetail from './pages/blog/blog-detail'
 import Contact from './pages/contact'
+import Cart from './pages/cart'
+import Checkout from './pages/checkout'
+import PaymentReturn from './pages/payment-return'
 
 function App() {
   return (
@@ -51,6 +54,7 @@ function App() {
     <Route path="/index-four" element={<IndexFour/>}/>
     <Route path="/index-five" element={<IndexFive/>}/>
     <Route path="/grid" element={<Grid/>}/>
+    <Route path="/grid/:country" element={<Grid/>}/>
     <Route path="/grid-left-sidebar" element={<GridLeftSidebar/>}/>
     <Route path="/grid-right-sidebar" element={<GridRightSidebar/>}/>
     <Route path="/list" element={<List/>}/>
@@ -85,6 +89,9 @@ function App() {
     <Route path="/blog-detail" element={<BlogDetail/>}/>
     <Route path="/blog-detail/:id" element={<BlogDetail/>}/>
     <Route path="/contact" element={<Contact/>}/>
+    <Route path="/cart" element={<Cart/>}/>
+    <Route path="/checkout" element={<Checkout/>}/>
+    <Route path="/payment-return" element={<PaymentReturn/>}/>
    </Routes>
   );
 }

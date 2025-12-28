@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
 
 import Navbar from "../../../components/navbar";
@@ -6,16 +6,29 @@ import Filter from "../../../components/filter";
 import Footer from "../../../components/footer";
 import Switcher from "../../../components/switcher";
 
-import { packages } from "../../../data/data";
+import { usePackages } from "../../../hooks/usePackages";
 
 import {FiMapPin, FiChevronLeft, FiChevronRight} from '../../../assets/icons/vander'
 
 export default function ListRightSidebar(){
+    const { packages, loading, error } = usePackages();
+    const formatPrice = useMemo(
+        () => (priceCents, currency = "USD") => {
+            if (priceCents == null) return "";
+            const amount = currency === "CLP" ? priceCents : priceCents / 100;
+            return new Intl.NumberFormat("es-CL", {
+                style: "currency",
+                currency,
+                minimumFractionDigits: currency === "CLP" ? 0 : 2,
+            }).format(amount);
+        },
+        []
+    );
     return(
         <>
         <Navbar navclass="defaultscroll is-sticky" navlight={true} manuclass="justify-end nav-light"/>
 
-        <section className="relative table w-full items-center py-36 bg-[url('../../assets/images/bg/cta.jpg')] bg-top bg-no-repeat bg-cover">
+        <section className="relative table w-full items-center py-36 bg-[url('../images/bg/cta.jpg')] bg-top bg-no-repeat bg-cover">
             <div className="absolute inset-0 bg-gradient-to-b from-slate-900/60 via-slate-900/80 to-slate-900"></div>
             <div className="container relative">
                 <div className="grid grid-cols-1 pb-8 text-center mt-10">
@@ -38,16 +51,18 @@ export default function ListRightSidebar(){
 
                     <div className="lg:col-span-8 md:col-span-8">
                         <div className="grid grid-cols-1 gap-6">                    
-                            {packages.map((item,index)=>{
+                            {loading && <p className="text-center text-slate-400 w-full">Cargando paquetes...</p>}
+                            {error && <p className="text-center text-red-500 w-full">{error}</p>}
+                            {!loading && !error && packages.map((item,index)=>{
+                                const cover = item.images?.[0]?.url || item.hero_image_url || '';
                                 return(
                                     <div className="group rounded-md shadow dark:shadow-gray-700" key={index}>
                                         <div className="md:flex md:items-center">
                                             <div className="relative overflow-hidden md:shrink-0 md:rounded-md rounded-t-md shadow dark:shadow-gray-700 md:m-3 mx-3 mt-3">
-                                                <img src={item.image} className="h-full w-full object-cover md:w-48 md:h-56 scale-125 group-hover:scale-100 duration-500" alt=""/>
-                                                {item.tagText && (
-                                                    <div className="absolute top-0 start-0 p-4">
-                                                        <span className="bg-red-500 text-white text-[12px] px-2.5 py-1 font-medium rounded-md h-5">{item.tagText}</span>
-                                                    </div>
+                                                {cover ? (
+                                                    <img src={cover} className="h-full w-full object-cover md:w-48 md:h-56 scale-125 group-hover:scale-100 duration-500" alt={item.title}/>
+                                                ) : (
+                                                    <div className="h-full w-full md:w-48 md:h-56 bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-500">Sin imagen</div>
                                                 )}
                     
                                                 <div className="absolute top-0 end-0 p-4">
@@ -56,7 +71,7 @@ export default function ListRightSidebar(){
                                             </div>
                                             
                                             <div className="p-4 w-full">
-                                                <p className="flex items-center text-slate-400 font-medium mb-2"><FiMapPin className="text-red-500 size-4 me-1"></FiMapPin> {item.place}</p>
+                                                <p className="flex items-center text-slate-400 font-medium mb-2"><FiMapPin className="text-red-500 size-4 me-1"></FiMapPin> {item.place || item.destination?.name}</p>
                                                 <Link to={`/tour-detail-one/${item.id}`} className="text-lg font-medium hover:text-red-500 duration-500 ease-in-out">{item.title}</Link>
 
                                                 <div className="flex items-center mt-2">
@@ -72,7 +87,7 @@ export default function ListRightSidebar(){
                                                 </div>
                                                 
                                                 <div className="mt-4 pt-4 flex justify-between items-center border-t border-slate-100 dark:border-gray-800">
-                                                    <h5 className="text-lg font-medium text-red-500">$ 58 / Day</h5>
+                                                    <h5 className="text-lg font-medium text-red-500">{formatPrice(item.price_cents, item.currency)}</h5>
 
                                                     <Link to="" className="text-slate-400 hover:text-red-500">Explore Now <i className="mdi mdi-arrow-right"></i></Link>
                                                 </div>

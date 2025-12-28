@@ -1543,16 +1543,16 @@ video {
   background-color: rgb(255 255 255 / 0.7) !important;
 }
 .bg-\[url\(\'\.\.\/\.\.\/assets\/images\/bg\/1\.jpg\'\)\]{
-  background-image: url('../../assets/images/bg/1.jpg') !important;
+  background-image: url('../images/bg/1.jpg') !important;
 }
 .bg-\[url\(\'\.\.\/\.\.\/assets\/images\/bg\/6\.jpg\'\)\]{
-  background-image: url('../../assets/images/bg/6.jpg') !important;
+  background-image: url('../images/bg/6.jpg') !important;
 }
 .bg-\[url\(\'\.\.\/\.\.\/assets\/images\/bg\/7\.png\'\)\]{
-  background-image: url('../../assets/images/bg/7.png') !important;
+  background-image: url('../images/bg/7.png') !important;
 }
 .bg-\[url\(\'\.\.\/\.\.\/assets\/images\/bg\/cta\.jpg\'\)\]{
-  background-image: url('../../assets/images/bg/cta.jpg') !important;
+  background-image: url('../images/bg/cta.jpg') !important;
 }
 .bg-gradient-to-b{
   background-image: -webkit-gradient(linear, left top, left bottom, from(var(--tw-gradient-stops))) !important;

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
 
 import Tagline from "../../components/tagline";
@@ -18,11 +18,25 @@ import { Swiper, SwiperSlide, } from 'swiper/react';
 import {Autoplay,EffectFade  } from 'swiper/modules';
 import 'swiper/swiper-bundle.css';
 
-import { packages } from "../../data/data";
+import { usePackages } from "../../hooks/usePackages";
 
 import {FiMapPin} from '../../assets/icons/vander'
 
 export default function IndexTwo(){
+    const { packages, loading, error } = usePackages();
+    const formatPrice = useMemo(
+        () => (priceCents, currency = "USD") => {
+            if (priceCents == null) return "";
+            const amount = currency === "CLP" ? priceCents : priceCents / 100;
+            return new Intl.NumberFormat("es-CL", {
+                style: "currency",
+                currency,
+                minimumFractionDigits: currency === "CLP" ? 0 : 2,
+            }).format(amount);
+        },
+        []
+    );
+
     return(
         <>
         <Tagline/>
@@ -88,13 +102,21 @@ export default function IndexTwo(){
                     <p className="text-slate-400 max-w-xl mx-auto">¿Planeando un viaje? ¡Organizamos tu viaje con los mejores lugares y al mejor precio!</p>
                 </div>
 
+                {loading && <p className="text-center text-slate-400">Cargando paquetes...</p>}
+                {error && <p className="text-center text-red-500">{error}</p>}
+
                 <div className="grid lg:grid-cols-2 grid-cols-1 mt-6 gap-6">
-                    {packages.slice(0,8).map((item,index)=>{
+                    {!loading && !error && packages.slice(0,8).map((item,index)=>{
+                        const cover = item.images?.[0]?.url || item.hero_image_url || '';
                         return(
                             <div className="group rounded-md shadow dark:shadow-gray-700" key={index}>
                                 <div className="md:flex md:items-center">
                                     <div className="relative overflow-hidden md:shrink-0 md:rounded-md rounded-t-md shadow dark:shadow-gray-700 md:m-3 mx-3 mt-3">
-                                        <img src={item.image} className="h-full w-full object-cover md:w-48 md:h-56 scale-125 group-hover:scale-100 duration-500" alt=""/>
+                                        {cover ? (
+                                            <img src={cover} className="h-full w-full object-cover md:w-48 md:h-56 scale-125 group-hover:scale-100 duration-500" alt={item.title}/>
+                                        ) : (
+                                            <div className="h-full w-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-500 md:w-48 md:h-56">Sin imagen</div>
+                                        )}
                                         
                                         {item.tagText && (
                                                 <div className="absolute top-0 start-0 p-4">
@@ -108,7 +130,7 @@ export default function IndexTwo(){
                                     </div>
                                     
                                     <div className="p-4 w-full">
-                                        <p className="flex items-center text-slate-400 font-medium mb-2"><FiMapPin className="text-red-500 size-4 me-1"></FiMapPin> {item.place}</p>
+                                        <p className="flex items-center text-slate-400 font-medium mb-2"><FiMapPin className="text-red-500 size-4 me-1"></FiMapPin> {item.place || item.destination?.name}</p>
                                         <Link to={`/tour-detail-one/${item.id}`} className="text-lg font-medium hover:text-red-500 duration-500 ease-in-out">{item.title}</Link>
 
                                         <div className="flex items-center mt-2">
@@ -124,7 +146,7 @@ export default function IndexTwo(){
                                         </div>
                                         
                                         <div className="mt-4 pt-4 flex justify-between items-center border-t border-slate-100 dark:border-gray-800">
-                                            <h5 className="text-lg font-medium text-red-500">{item.amount}</h5>
+                                            <h5 className="text-lg font-medium text-red-500">{formatPrice(item.price_cents, item.currency)}</h5>
 
                                             <Link to="" className="text-slate-400 hover:text-red-500">Explore Now <i className="mdi mdi-arrow-right"></i></Link>
                                         </div>

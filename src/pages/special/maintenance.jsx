@@ -32,7 +32,7 @@ export default function Maintenance(){
 
     return(
         <>
-        <section className="relative h-screen flex items-center justify-center text-center bg-[url('../../assets/images/bg/cta.jpg')] bg-no-repeat bg-center bg-cover">
+        <section className="relative h-screen flex items-center justify-center text-center bg-[url('../images/bg/cta.jpg')] bg-no-repeat bg-center bg-cover">
             <div className="absolute inset-0 bg-black/25"></div>
             <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/40 to-black"></div>
             <div className="container relative">

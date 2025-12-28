@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from "react-router-dom";
 
 import Tagline from "../../components/tagline";
@@ -15,16 +15,30 @@ import {FiVideo, FiSearch, FiCalendar, FiUsers,FiMapPin,FiChevronDown} from '../
 import ModalVideo from 'react-modal-video';
 import '../../../node_modules/react-modal-video/scss/modal-video.scss'
 
-import { faqData, packages } from '../../data/data';
+import { faqData } from '../../data/data';
+import { usePackages } from "../../hooks/usePackages";
 
 export default function IndexFour(){
+    const { packages, loading, error } = usePackages();
+    const formatPrice = useMemo(
+        () => (priceCents, currency = "USD") => {
+            if (priceCents == null) return "";
+            const amount = currency === "CLP" ? priceCents : priceCents / 100;
+            return new Intl.NumberFormat("es-CL", {
+                style: "currency",
+                currency,
+                minimumFractionDigits: currency === "CLP" ? 0 : 2,
+            }).format(amount);
+        },
+        []
+    );
     let [isOpen, setOpen] = useState(false);
     let [activeIndex, setActiveIndex] = useState(1)
     return(
         <>
         <Tagline/>
         <Navbar navclass="defaultscroll is-sticky tagline-height" navlight={true} manuclass="justify-end nav-light"/>
-        <section className="relative py-36 bg-[url('../../assets/images/bg/6.jpg')] bg-cover jarallax" data-jarallax data-speed="0.5">
+        <section className="relative py-36 bg-[url('../images/bg/6.jpg')] bg-cover jarallax" data-jarallax data-speed="0.5">
             <div className="absolute inset-0 bg-slate-900/40"></div>
             <div className="container relative">
                 <div className="grid lg:grid-cols-12 md:grid-cols-2 mt-10 items-center gap-6">
@@ -122,15 +136,17 @@ export default function IndexFour(){
                 </div>
 
                 <div className="grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 mt-6 gap-6">
-                    {packages.slice(0,8).map((item,index)=>{
+                    {loading && <p className="text-center text-slate-400 w-full">Cargando paquetes...</p>}
+                    {error && <p className="text-center text-red-500 w-full">{error}</p>}
+                    {!loading && !error && packages.slice(0,8).map((item,index)=>{
+                        const cover = item.images?.[0]?.url || item.hero_image_url || '';
                         return(
                             <div className="group rounded-md shadow dark:shadow-gray-700" key={index}>
                                 <div className="relative overflow-hidden rounded-md shadow dark:shadow-gray-700 mx-2 mt-2">
-                                    <img src={item.image} className="scale-125 group-hover:scale-100 duration-500" alt=""/>
-                                    {item.tagText && (
-                                        <div className="absolute top-0 start-0 p-4">
-                                            <span className="bg-red-500 text-white text-[12px] px-2.5 py-1 font-medium rounded-md h-5">{item.tagText}</span>
-                                        </div>
+                                    {cover ? (
+                                        <img src={cover} className="scale-125 group-hover:scale-100 duration-500 w-full h-[240px] object-cover" alt={item.title}/>
+                                    ) : (
+                                        <div className="h-[240px] bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-500">Sin imagen</div>
                                     )}
 
                                     <div className="absolute top-0 end-0 p-4">
@@ -139,7 +155,7 @@ export default function IndexFour(){
                                 </div>
 
                                 <div className="p-3">
-                                    <p className="flex items-center text-slate-400 font-medium mb-2"><FiMapPin className="text-red-500 size-4 me-1"></FiMapPin> {item.place}</p>
+                                    <p className="flex items-center text-slate-400 font-medium mb-2"><FiMapPin className="text-red-500 size-4 me-1"></FiMapPin> {item.place || item.destination?.name}</p>
                                     <Link to={`/tour-detail-one/${item.id}`} className="text-lg font-medium hover:text-red-500 duration-500 ease-in-out">{item.title}</Link>
 
                                     <div className="flex items-center mt-2">
@@ -155,7 +171,7 @@ export default function IndexFour(){
                                     </div>
                                     
                                     <div className="mt-3 pt-3 flex justify-between items-center border-t border-slate-100 dark:border-gray-800">
-                                        <h5 className="text-lg font-medium text-red-500">{item.amount}</h5>
+                                        <h5 className="text-lg font-medium text-red-500">{formatPrice(item.price_cents, item.currency)}</h5>
 
                                         <Link to="" className="text-slate-400 hover:text-red-500">Explore Now <i className="mdi mdi-arrow-right"></i></Link>
                                     </div>

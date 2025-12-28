@@ -34,13 +34,47 @@ import payment2 from '../assets/images/payments/american-express.jpg'
 import payment3 from '../assets/images/payments/discover.jpg'
 import payment4 from '../assets/images/payments/mastercard.jpg'
 
+import img_paine01 from '../assets/images/listing/Torres-del-paine.jpg';
+
 import image1 from '../assets/images/listing/vizcachas1.jpg';
 import image2 from '../assets/images/listing/vizcachas2.jpg';
 import image3 from '../assets/images/listing/vizcachas5.png';
 import image4 from '../assets/images/listing/vizcachas4.png';
 import image5 from '../assets/images/listing/vizcachas3.jpg';
+import { useEffect, useState } from "react";
 
 import {FiShoppingCart,FiDribbble, FiLinkedin,FiFacebook,FiInstagram,FiTwitter,FiMail,FiClock,FiActivity, FiUsers, FiGlobe,FiDollarSign,FiYoutube,FiHelpCircle,FiBookmark,FiSettings,FiGithub,FiGitlab} from "../assets/icons/vander"
+
+// export async function getProductos() {
+//     const response = await fetch("https://cmsystem.cl/travel.cmsystem.cl/project/travel/api/productos.json");
+//     const data = await response.json();
+//     return data.productos;
+//   }
+  export let productosCache = [];
+
+  export async function cargarProductos() {
+    try {
+      const response = await fetch("https://cmsystem.cl/travel.cmsystem.cl/project/travel/api/productos.json");
+  
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+  
+      const data = await response.json();
+      productosCache = data.productos;
+    } catch (error) {
+      console.error("Error al cargar productos:", error.message);
+      productosCache = []; // evita que el componente falle
+    }
+  }
+
+//   import { getProductos } from './utils/productos';
+
+// getProductos().then(productos => {
+//   console.log("Productos:", productos);
+//   // Aquí puedes pasarlos a una función o constante dentro del componente
+// });
+
 
 export const topDestination = [
     {
@@ -111,6 +145,7 @@ export const tourDetailAbout = [
         title:'1 Día'
     },
 ]
+//mysql -u root -p -e "SOURCE consultaRm.sql;" smconect_smconectav2 | sed 's/\t/","/g;s/^/"/;s/$/"/' > reporte_consultaRm.csv
 
 export const packages = [
     {
@@ -118,8 +153,12 @@ export const packages = [
         image: listing1,
         tagText: '10% Off',
         place: 'Chile',
-        title: 'Mirador Las Vizcachas, Rari',
+        title: 'Mirador Local Las Vizcachas, Rari',
         amount: '$58 / Día',
+        price: 58000,
+        currency: 'CLP',
+        heroImage: listing1,
+        mapEmbed: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d31870.732227859546!2d-71.477!3d-35.744!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x96659c7f5a6a77a3%3A0x5a3b58f42d806021!2sRari%2C%20Colb%C3%BAn%2C%20Maule!5e0!3m2!1ses-419!2scl!4v1712444400000!5m2!1ses-419!2scl',
         description: [
             "Una alternativa para llegar hasta el Cerro Las Vizcachas desde el sector de Rari. Se le conoce como \"El camino de las raíces\", debido a su último ascenso, donde abundan las raíces de grandes árboles. Transcurre la mayor parte del tiempo bajo hermosos bosques nativos y, desde su parte final, se tienen buenas panorámicas del sector aledaño.",
             "Aunque la ruta es considerablemente más larga y confusa que la que sube por el sector Los Rabones, es muy visitada por ciclistas, ya que la amplitud de las sendas y la pendiente la hacen adecuada para mountain bike. Se recomienda el uso de GPS, pues la abundancia de desvíos puede ocasionar extravíos del sendero principal.",
@@ -183,18 +222,124 @@ export const packages = [
         ]
     },
     {
-        id:2,
-        image:listing2,
-        place:'Italy',
-        title:'Tour in New York',
-        amount:'$ 58 / Day'
+        id: 2,
+        image: img_paine01,
+        tagText: 'Nuevo',
+        place: 'Chile',
+        title: 'Parque Nacional Torres del Paine',
+        amount: 'CLP$120.000 / Día',
+        price: 120000,
+        currency: 'CLP',
+        heroImage: 'https://images.unsplash.com/photo-1508264165352-258859e62245?auto=format&fit=crop&w=1600&q=80',
+        mapEmbed: 'https://www.openstreetmap.org/export/embed.html?bbox=-73.5%2C-51.4%2C-72.5%2C-50.8&layer=mapnik&marker=-51.148%2C-72.999',
+        description: [
+            "Explora las icónicas Torres del Paine con miradores únicos, lagos turquesa y los macizos de granito que han hecho famoso al parque en todo el mundo.",
+            "El circuito incluye navegación por el Lago Grey para ver de cerca los témpanos del glaciar, caminatas suaves y tramos con mayor pendiente para quienes buscan desafío.",
+            "La fauna es parte del espectáculo: guanacos, zorros y, con suerte, cóndores sobrevolando los valles y miradores panorámicos.",
+            "Al final del día, disfruta de la gastronomía patagónica con cordero al palo y calafate sour en refugios o estancias locales."
+        ],
+        images: [
+            'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1505852679233-d9fd70aff56d?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80'
+        ],
+        tourDetailAbout: [
+            {
+                icon: FiClock,
+                name: 'Duración',
+                title: '8 Horas'
+            },
+            {
+                icon: FiActivity,
+                name: 'Tipo',
+                title: 'Trekking / Navegación'
+            },
+            {
+                icon: FiUsers,
+                name: 'Grupos',
+                title: '12 Personas'
+            },
+            {
+                icon: FiGlobe,
+                name: 'Idioma',
+                title: 'Español / Inglés'
+            },
+            {
+                icon: FiDollarSign,
+                name: 'Incluye',
+                title: 'Traslados + Box lunch'
+            }
+        ],
+        faqData: [
+            {
+                id: 1,
+                title: '¿El tour se suspende por clima?',
+                desc: 'Puede reprogramarse según viento y lluvia; avisamos con anticipación si hay cierre de senderos.'
+            },
+            {
+                id: 2,
+                title: '¿Requiere experiencia previa?',
+                desc: 'Hay rutas para principiantes y tramos exigentes; te ayudamos a elegir el nivel adecuado.'
+            },
+            {
+                id: 3,
+                title: '¿Qué debo llevar?',
+                desc: 'Ropa en capas, cortaviento, protector solar, botella reutilizable y calzado de trekking.'
+            },
+            {
+                id: 4,
+                title: '¿Incluye entradas al parque?',
+                desc: 'Podemos gestionar el ticket CONAF; consúltanos para incorporarlo en la reserva.'
+            },
+            {
+                id: 5,
+                title: '¿Hay opciones vegetarianas?',
+                desc: 'Sí, el box lunch se adapta a preferencias o restricciones avisando con anticipación.'
+            }
+        ]
     },
     {
-        id:3,
-        image:listing3,
-        place:'Maldivas',
-        title:'Discover Greece',
-        amount:'$ 58 / Day'
+        id: 3,
+        image: 'https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=1200&q=80',
+        tagText: 'Promo',
+        place: 'Argentina',
+        title: 'Argentina + Termas Cacheuta',
+        amount: 'CLP$189.990',
+        price: 189990,
+        currency: 'CLP',
+        heroImage: 'https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=1600&q=80',
+        mapEmbed: 'https://www.openstreetmap.org/export/embed.html?bbox=-69.12%2C-32.99%2C-69.03%2C-32.93&layer=mapnik&marker=-32.966%2C-69.08',
+        description: [
+            "🌟 ¡Escapada única a Mendoza con Termas de Cacheuta! Combina relajo, naturaleza y sabores auténticos.",
+            "Incluye Embalse Potrerillos con desayuno de montaña, ticket a las termas con pozas de distintas temperaturas, puentes colgantes y panorámicas.",
+            "Recorrido por Mendoza ciudad: Plaza principal y visita a la famosa Chocoleza; cierre en el barrio bohemio Arístides.",
+            "Promoción especial: $189.990 (desde 3 años). Reserva con 50% y paga el resto en efectivo el día del viaje.",
+            "Salidas: viernes, regreso domingo. Diciembre 26-28 y todos los viernes en enero/febrero (consulta disponibilidad).",
+            "Extras opcionales: Almuerzo parrillada libre $19.990 (efectivo), Batas de baño $8.000. Llevar CI/ Pasaporte; menores con permiso notarial."
+        ],
+        images: [
+            'https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1508264165352-258859e62245?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1505852679233-d9fd70aff56d?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80'
+        ],
+        tourDetailAbout: [
+            { icon: FiClock, name: 'Duración', title: '3 días / 2 noches' },
+            { icon: FiActivity, name: 'Tipo', title: 'Relajo + City tour' },
+            { icon: FiUsers, name: 'Grupos', title: '25 Personas' },
+            { icon: FiGlobe, name: 'Idioma', title: 'Español' },
+            { icon: FiDollarSign, name: 'Promoción', title: 'Reserva con 50% y paga resto en efectivo' }
+        ],
+        faqData: [
+            { id: 1, title: '¿Qué debo llevar?', desc: 'CI o Pasaporte, ropa de baño, toalla o bata (opcional $8.000), bloqueador y calzado cómodo.' },
+            { id: 2, title: '¿Las termas están incluidas?', desc: 'Sí, el ticket de ingreso a Termas de Cacheuta está incluido en el paquete.' },
+            { id: 3, title: '¿El almuerzo está incluido?', desc: 'No, es un extra opcional: parrillada libre por $19.990 pagada en efectivo.' },
+            { id: 4, title: '¿Se puede pagar en cuotas?', desc: 'Puedes reservar con el 50% y saldar en efectivo el día del viaje.' },
+            { id: 5, title: '¿Horarios de salida?', desc: 'Salida viernes, regreso domingo; salidas confirmadas 26-28 diciembre y todos los viernes de enero y febrero (confirmar cupo).' }
+        ]
     },
     {
         id:4,

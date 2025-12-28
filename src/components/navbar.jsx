@@ -7,6 +7,46 @@ import logoWhite from "../assets/images/logo-white.png"
 import userImg from '../assets/images/client/16.jpg'
 
 import {FiSearch, FiUser, FiHelpCircle, FiSettings, FiLogOut} from '../assets/icons/vander'
+import { fetchDestinations } from "../services/api";
+
+const adventureSections = [
+    {
+        title: "Aventura",
+        items: [
+            { label: "Hiking & Trekking", to: "/grid/trekking" },
+            { label: "Rafting & Kayak", to: "/grid/rafting" },
+            { label: "Bicycle", to: "/grid/bicicleta" },
+            { label: "Overland / 4x4", to: "/grid/overland" },
+            { label: "Explorador", to: "/grid/explorer" },
+        ],
+    },
+    {
+        title: "Cultura & Urbano",
+        items: [
+            { label: "In-depth Cultural", to: "/grid/cultural" },
+            { label: "Food & Culinary", to: "/grid/culinario" },
+            { label: "Festival & Events", to: "/grid/festivales" },
+            { label: "Health, Spa & Wellness", to: "/grid/wellness" },
+        ],
+    },
+    {
+        title: "Naturaleza",
+        items: [
+            { label: "River Cruise", to: "/grid/cruceros-fluviales" },
+            { label: "Safari", to: "/grid/safari" },
+            { label: "Sailing", to: "/grid/navegacion" },
+            { label: "Montaña & Nevados", to: "/grid/montana" },
+        ],
+    },
+];
+
+const slugify = (str = '') =>
+    str
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g,'')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g,'-')
+        .replace(/(^-|-$)/g,'');
 
 export default function Navbar({navclass, navlight, manuclass}){
     let [scrolling, setScrolling] = useState(false);
@@ -15,6 +55,7 @@ export default function Navbar({navclass, navlight, manuclass}){
     let [subManu , setSubManu] = useState('');
     let [isOpen, setIsOpen] = useState(false);
     let [userManu, setUserManu] = useState(false);
+    const [destSections, setDestSections] = useState([]);
 
     let dropdownRef = useRef(null);
     let userRef = useRef(null)
@@ -46,6 +87,25 @@ export default function Navbar({navclass, navlight, manuclass}){
         setSubManu(current)
         window.scrollTo(0, 0);
 
+        fetchDestinations()
+            .then((data)=>{
+                const grouped = data.reduce((acc, dest)=>{
+                    const title = dest.region || dest.country || dest.name;
+                    if(!acc[title]) acc[title] = new Set();
+                    if(dest.city) acc[title].add(dest.city);
+                    return acc;
+                }, {});
+                const sections = Object.entries(grouped).map(([title, citiesSet])=>({
+                    title,
+                    items: Array.from(citiesSet).map((city)=>({
+                        label: city,
+                        to: `/grid/${slugify(city)}`,
+                    })),
+                })).sort((a,b)=>a.title.localeCompare(b.title));
+                setDestSections(sections);
+            })
+            .catch((err)=>console.error("Destinations fetch error", err));
+
         return () => {
             window.removeEventListener('scroll', handleScroll);
             window.removeEventListener('click', handleOutsideClick);
@@ -56,6 +116,225 @@ export default function Navbar({navclass, navlight, manuclass}){
     const toggleMenu = () =>{
         setToggle(!isToggle)
       }
+
+    const isItemActive = (item) => (item.activePaths || []).includes(manu);
+
+    const hasOpenChild = (children = []) => {
+        return children.some((child) => child.id === subManu || (child.children && hasOpenChild(child.children)));
+    }
+
+    const isSubMenuOpen = (item) => {
+        if(item.megaSections && item.megaSections.length){
+            return subManu === item.id;
+        }
+        if(!item.children || !item.children.length) return false;
+        return (item.activePaths || []).includes(subManu) || subManu === item.id || hasOpenChild(item.children);
+    }
+
+    const handleSubMenuToggle = (e, id) => {
+        e.preventDefault();
+        setSubManu(subManu === id ? '' : id);
+    }
+
+    const menuItems = [
+        {
+            id: 'destinations',
+            label: 'Destinos',
+            activePaths: ['/destinations', '/grid'],
+            megaSections: destSections,
+            megaTitle: 'Destinos por región',
+        },
+        {
+            id: 'adventure',
+            label: 'Adventure Styles',
+            activePaths: ['/grid'],
+            megaSections: adventureSections,
+            megaTitle: 'Adventure Styles',
+        },
+        {
+            id: 'listing',
+            label: 'Listing',
+            parentClass: 'parent-parent-menu-item',
+            activePaths: ['/grid','/grid-left-sidebar','/grid-right-sidebar','/list','/list-left-sidebar','/list-right-sidebar','/tour-detail-one','/tour-detail-two','/listing-item','/grid-item','/list-item','/detail-item'],
+            children: [
+                {
+                    id: 'listing-grid',
+                    label: 'Tour Grid',
+                    activePaths: ['/grid','/grid-left-sidebar','/grid-right-sidebar','/grid-item'],
+                    children: [
+                        { label: 'Grid', to: '/grid', activePaths: ['/grid'] },
+                        { label: 'Grid Left Sidebar', to: '/grid-left-sidebar', activePaths: ['/grid-left-sidebar'] },
+                        { label: 'Grid Right Sidebar', to: '/grid-right-sidebar', activePaths: ['/grid-right-sidebar'] },
+                    ],
+                },
+                {
+                    id: 'listing-list',
+                    label: 'Tour List',
+                    activePaths: ['/list-item','/list','/list-left-sidebar','/list-right-sidebar'],
+                    children: [
+                        { label: 'List', to: '/list', activePaths: ['/list'] },
+                        { label: 'List Left Sidebar', to: '/list-left-sidebar', activePaths: ['/list-left-sidebar'] },
+                        { label: 'List Right Sidebar', to: '/list-right-sidebar', activePaths: ['/list-right-sidebar'] },
+                    ],
+                },
+                {
+                    id: 'listing-detail',
+                    label: ' Tour Detail ',
+                    activePaths: ['/detail-item','/tour-detail-one','/tour-detail-two'],
+                    children: [
+                        { label: 'Tour Detail One', to: '/tour-detail-one', activePaths: ['/tour-detail-one'] },
+                        { label: 'Tour Detail Two', to: '/tour-detail-two', activePaths: ['/tour-detail-two'] },
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'pages',
+            label: 'Pages',
+            parentClass: 'parent-parent-menu-item',
+            activePaths: ['/page-item','/aboutus','/user-item','/user-profile','/user-billing','/user-payment','/user-invoice','/user-social','/user-notification','/user-setting','/help-item','/helpcenter','/helpcenter-faqs','/helpcenter-guides','/helpcenter-support','/auth-item','/login','/signup','/forgot-password','/lock-screen','/utility-item','/terms','/privacy','/special-item','/comingsoon','/maintenance','/404'],
+            children: [
+                { label: 'About Us', to: '/aboutus', activePaths: ['/aboutus'] },
+                {
+                    id: 'account',
+                    label: ' My Account',
+                    activePaths: ['/user-item', '/user-profile','/user-billing','/user-payment','/user-invoice','/user-social','/user-notification','/user-setting'],
+                    children: [
+                        { label: 'User Account', to: '/user-profile', activePaths: ['/user-profile'] },
+                        { label: 'Payment', to: '/user-payment', activePaths: ['/user-payment'] },
+                        { label: 'Invoice', to: '/user-invoice', activePaths: ['/user-invoice'] },
+                        { label: 'Social', to: '/user-social', activePaths: ['/user-social'] },
+                        { label: 'Notification', to: '/user-notification', activePaths: ['/user-notification'] },
+                        { label: 'Setting', to: '/user-setting', activePaths: ['/user-setting'] },
+                    ],
+                },
+                {
+                    id: 'helpcenter',
+                    label: 'Helpcenter ',
+                    activePaths: ['/help-item','/helpcenter','/helpcenter-faqs','/helpcenter-guides','/helpcenter-support'],
+                    children: [
+                        { label: 'Overview', to: '/helpcenter', activePaths: ['/helpcenter'] },
+                        { label: 'FAQs', to: '/helpcenter-faqs', activePaths: ['/helpcenter-faqs'] },
+                        { label: 'Guides', to: '/helpcenter-guides', activePaths: ['/helpcenter-guides'] },
+                        { label: 'Support', to: '/helpcenter-support', activePaths: ['/helpcenter-support'] },
+                    ],
+                },
+                {
+                    id: 'auth',
+                    label: ' Auth Pages ',
+                    activePaths: ['/auth-item', '/login','/signup','/forgot-password','/lock-screen'],
+                    children: [
+                        { label: ' Login', to: '/login', activePaths: ['/login'] },
+                        { label: ' Signup', to: '/signup', activePaths: ['/signup'] },
+                        { label: ' Forgot Password', to: '/forgot-password', activePaths: ['/forgot-password'] },
+                        { label: ' Lock Screen', to: '/lock-screen', activePaths: ['/lock-screen'] },
+                    ],
+                },
+                {
+                    id: 'utility',
+                    label: ' Utility ',
+                    activePaths: ['/utility-item', '/terms','/privacy'],
+                    children: [
+                        { label: 'Terms of Services', to: '/terms', activePaths: ['/terms'] },
+                        { label: 'Privacy Policy', to: '/privacy', activePaths: ['/privacy'] },
+                    ],
+                },
+                {
+                    id: 'special',
+                    label: ' Special ',
+                    activePaths: ['/special-item', '/comingsoon','/maintenance','/404'],
+                    children: [
+                        { label: ' Coming Soon', to: '/comingsoon', activePaths: ['/comingsoon'] },
+                        { label: ' Maintenance', to: '/maintenance', activePaths: ['/maintenance'] },
+                        { label: ' 404!', to: '/404', activePaths: ['/404'] },
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'blog',
+            label: 'Blog',
+            activePaths: ['/blogs', '/blog-standard','/blog-detail', '/blog-item'],
+            children: [
+                { label: ' Blogs', to: '/blogs', activePaths: ['/blogs'] },
+                { label: ' Blog Standard', to: '/blog-standard', activePaths: ['/blog-standard'] },
+                { label: ' Blog Detail', to: '/blog-detail', activePaths: ['/blog-detail'] },
+            ],
+        },
+        { id: 'contact', label: 'Contact Us', to: '/contact', activePaths: ['/contact'] },
+    ];
+
+    const renderMenuItems = (items, level = 0) => {
+        return items.map((item)=> {
+            const hasChildren = item.children && item.children.length > 0;
+            const hasMega = item.megaSections && item.megaSections.length > 0;
+            const open = isSubMenuOpen(item);
+            const active = isItemActive(item);
+            const liClasses = ['relative'];
+
+            if(hasChildren || hasMega){
+                liClasses.push('has-submenu');
+                liClasses.push(item.parentClass ? item.parentClass : 'parent-menu-item');
+            }
+
+            if(active){
+                liClasses.push('active');
+            }
+
+            const arrowClass = level === 0 ? 'menu-arrow' : 'submenu-arrow';
+
+            return(
+                <li
+                    key={item.id || item.to}
+                    className={liClasses.join(' ')}
+                    onMouseEnter={()=> hasMega && setSubManu(item.id)}
+                >
+                    {hasMega ? (
+                        <>
+                            <Link to="#" onClick={(e)=>handleSubMenuToggle(e, item.id)}>{item.label}</Link><span className={arrowClass}></span>
+                            {open && (
+                                <div
+                                    className="absolute left-1/2 -translate-x-1/2 top-full lg:mt-4 mt-2 w-[92vw] max-w-4xl bg-white dark:bg-slate-900 rounded-md shadow-lg dark:shadow-gray-800 p-6 border border-gray-100 dark:border-gray-800 z-50"
+                                    onMouseEnter={()=>setSubManu(item.id)}
+                                    onMouseLeave={()=>setSubManu('')}
+                                >
+                                    <h5 className="text-lg font-semibold mb-4">{item.megaTitle || item.label}</h5>
+                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-6">
+                                        {item.megaSections.map((section)=>(
+                                            <div key={section.title}>
+                                                <p className="font-semibold mb-2">{section.title}</p>
+                                                <ul className="space-y-1 text-sm">
+                                                    {section.items.map((place)=>(
+                                                        <li key={`${section.title}-${place.label}`}>
+                                                            <Link to={place.to} className="hover:text-red-500" onClick={()=>setSubManu('')}>{place.label}</Link>
+                                                        </li>
+                                                    ))}
+                                                    {section.seeAll && (
+                                                        <li className="mt-2">
+                                                            <Link to={section.seeAll} className="text-red-500 font-semibold hover:underline" onClick={()=>setSubManu('')}>Ver todos</Link>
+                                                        </li>
+                                                    )}
+                                                </ul>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </>
+                    ) : hasChildren ? (
+                        <>
+                            <Link to="#" onClick={(e)=>handleSubMenuToggle(e, item.id)}>{item.label}</Link><span className={arrowClass}></span>
+                            <ul className={`submenu ${open ? 'open' : ''}`}>
+                                {renderMenuItems(item.children, level + 1)}
+                            </ul>
+                        </>
+                    ) : (
+                        <Link to={item.to} className="sub-menu-item">{item.label}</Link>
+                    )}
+                </li>
+            )
+        })
+    }
 
     return(
         <nav id="topnav" className={`${navclass} ${scrolling ? 'nav-sticky' : ''}`}>
@@ -152,109 +431,7 @@ export default function Navbar({navclass, navlight, manuclass}){
 
                 <div id="navigation" style={{display: isToggle === true ? 'block' : 'none'}}>
                     <ul className={`navigation-menu ${manuclass}`}>
-                        <li className={`has-submenu parent-menu-item ${['/','/index-two','/index-three','/index-four','/index-five','/index-item'].includes(manu) ? 'active' : '' }`}>
-                            <Link to="" onClick={()=>setSubManu(setManu === '/index-item' ? '' : '/index-item')}>Hero</Link><span className="menu-arrow"></span>
-                            <ul className={`submenu ${['/','/index-two','/index-three','/index-four','/index-five','/index-item'].includes(subManu) ? 'open' : '' }`}>
-                                <li className={`${manu === '/' ? 'active' : '' }`}><Link to="/" className="sub-menu-item">Tour One</Link></li>
-                                <li className={`${manu === '/index-two' ? 'active' : '' }`}><Link to="/index-two" className="sub-menu-item">Tour Two</Link></li>
-                                <li className={`${manu === '/index-three' ? 'active' : '' }`}><Link to="/index-three" className="sub-menu-item">Tour Three</Link></li>
-                                <li className={`${manu === '/index-four' ? 'active' : '' }`}><Link to="/index-four" className="sub-menu-item">Tour Four</Link></li>
-                                <li className={`${manu === '/index-five' ? 'active' : '' }`}><Link to="/index-five" className="sub-menu-item">Tour Five</Link></li>
-                            </ul>
-                        </li>
-
-                        <li className={`has-submenu parent-parent-menu-item ${['/grid','/grid-left-sidebar','/grid-right-sidebar','/list','/list-left-sidebar','/list-right-sidebar','/tour-detail-one','/tour-detail-two','/listing-item','/grid-item','/list-item','/detail-item'].includes(manu) ? 'active' : '' }`}><Link to="" onClick={()=>setSubManu(subManu === '/listing-item' ? '' : '/listing-item' )}> Listing </Link><span className="menu-arrow"></span>
-                            <ul className={`submenu ${['/grid','/grid-left-sidebar','/grid-right-sidebar','/list','/list-left-sidebar','/list-right-sidebar','/tour-detail-one','/tour-detail-two','/listing-item','/grid-item','/list-item','/detail-item'].includes(subManu) ? 'open' : '' }`}>
-                                <li className={`has-submenu parent-menu-item ${['/grid','/grid-left-sidebar','/grid-right-sidebar','/grid-item'].includes(manu) ? 'active' : ''}`}>
-                                    <Link to="" onClick={()=>setSubManu(subManu === '/grid-item' ? '' : '/grid-item')}>Tour Grid </Link><span className="submenu-arrow"></span>
-                                    <ul className={`submenu ${['/grid','/grid-left-sidebar','/grid-right-sidebar','/grid-item'].includes(subManu) ? 'open' : ''}`}>
-                                        <li className={`${manu === '/grid' ? 'active' : '' }`}><Link to="/grid" className="sub-menu-item">Grid</Link></li>
-                                        <li className={`${manu === '/grid-left-sidebar' ? 'active' : '' }`}><Link to="/grid-left-sidebar" className="sub-menu-item">Grid Left Sidebar</Link></li>
-                                        <li className={`${manu === '/grid-right-sidebar' ? 'active' : '' }`}><Link to="/grid-right-sidebar" className="sub-menu-item">Grid Right Sidebar</Link></li>
-                                    </ul>  
-                                </li>
-
-                                <li className={`has-submenu parent-menu-item ${['/list-item','/list','/list-left-sidebar','/list-right-sidebar'].includes(manu) ? 'active' : ''}`}>
-                                    <Link to="" onClick={()=>setSubManu(subManu === '/list-item' ? '' : '/list-item')}>Tour List </Link><span className="submenu-arrow"></span>
-                                    <ul className={`submenu ${['/list-item','/list','/list-left-sidebar','/list-right-sidebar'].includes(subManu) ? 'open' : ''}`}>
-                                        <li className={`${manu === '/list' ? 'active' : '' }`}><Link to="/list" className="sub-menu-item">List</Link></li>
-                                        <li className={`${manu === '/list-left-sidebar' ? 'active' : '' }`}><Link to="/list-left-sidebar" className="sub-menu-item">List Left Sidebar</Link></li>
-                                        <li className={`${manu === '/list-right-sidebar' ? 'active' : '' }`}><Link to="/list-right-sidebar" className="sub-menu-item">List Right Sidebar</Link></li>
-                                    </ul>  
-                                </li>
-
-                                <li className={`has-submenu parent-menu-item ${['/detail-item','/tour-detail-one','/tour-detail-two'].includes(manu) ? 'active' : ''}`}>
-                                    <Link to="" onClick={()=>setSubManu(subManu === '/detail-item' ? '' : '/detail-item')}> Tour Detail </Link><span className="submenu-arrow"></span>
-                                    <ul className={`submenu ${['/detail-item','/tour-detail-one','/tour-detail-two'].includes(subManu) ? 'open' : ''}`}>
-                                        <li className={`${manu === '/tour-detail-one' ? 'active' : '' }`}><Link to="/tour-detail-one" className="sub-menu-item">Tour Detail One</Link></li>
-                                        <li className={`${manu === '/tour-detail-two' ? 'active' : '' }`}><Link to="/tour-detail-two" className="sub-menu-item">Tour Detail Two</Link></li>
-                                    </ul>  
-                                </li>
-                            </ul>
-                        </li>
-                
-                        <li className={`has-submenu parent-parent-menu-item ${['/page-item','/aboutus','/user-item','/user-profile','/user-billing','/user-payment','/user-invoice','/user-social','/user-notification','/user-setting','/help-item','/helpcenter','/helpcenter-faqs','/helpcenter-guides','/helpcenter-support','/auth-item','/login','/signup','/forgot-password','/lock-screen','/utility-item','/terms','/privacy','/special-item','/comingsoon','/maintenance','/404'].includes(manu) ? 'active' : ''}`}>
-                            <Link to="" onClick={()=>setSubManu(subManu === '/page-item' ? '' : '/page-item')}>Pages</Link><span className="menu-arrow"></span>
-                            <ul className={`submenu ${['/page-item','/aboutus','/user-item','/user-profile','/user-billing','/user-payment','/user-invoice','/user-social','/user-notification','/user-setting','/help-item','/helpcenter','/helpcenter-faqs','/helpcenter-guides','/helpcenter-support','/auth-item','/login','/signup','/forgot-password','/lock-screen','/utility-item','/terms','/privacy','/special-item','/comingsoon','/maintenance','/404'].includes(subManu) ? 'open' : ''}`}>
-                                <li className={`${manu === '/aboutus' ? 'active' : '' }`}><Link to="/aboutus" className="sub-menu-item">About Us</Link></li>
-
-                                <li className={`has-submenu parent-menu-item ${['/user-item', '/user-profile','/user-billing','/user-payment','/user-invoice','/user-social','/user-notification','/user-setting'].includes(manu) ? 'active' : ''}`}><Link to="" onClick={()=>setSubManu(subManu === '/user-item' ? '' : '/user-item')}> My Account</Link><span className="submenu-arrow"></span>
-                                    <ul className={`submenu ${['/user-item', '/user-profile','/user-billing','/user-payment','/user-invoice','/user-social','/user-notification','/user-setting'].includes(subManu) ? 'open' : ''}`}>
-                                        <li className={`${manu === '/user-profile' ? 'active' : '' }`}><Link to="/user-profile" className="sub-menu-item">User Account</Link></li>
-                                        <li className={`${manu === '/user-payment' ? 'active' : '' }`}><Link to="/user-payment" className="sub-menu-item">Payment</Link></li>
-                                        <li className={`${manu === '/user-invoice' ? 'active' : '' }`}><Link to="/user-invoice" className="sub-menu-item">Invoice</Link></li>
-                                        <li className={`${manu === '/user-social' ? 'active' : '' }`}><Link to="/user-social" className="sub-menu-item">Social</Link></li>
-                                        <li className={`${manu === '/user-notification' ? 'active' : '' }`}><Link to="/user-notification" className="sub-menu-item">Notification</Link></li>
-                                        <li className={`${manu === '/user-setting' ? 'active' : '' }`}><Link to="/user-setting" className="sub-menu-item">Setting</Link></li>
-                                    </ul> 
-                                </li>
-                        
-                                <li className={`has-submenu parent-menu-item ${['/help-item','/helpcenter','/helpcenter-faqs','/helpcenter-guides','/helpcenter-support'].includes(manu) ? 'active' : ''}`}>
-                                    <Link to="" onClick={()=>setSubManu(subManu === '/help-item' ? '' : '/help-item')}>Helpcenter </Link><span className="submenu-arrow"></span>
-                                    <ul className={`submenu ${['/help-item','/helpcenter','/helpcenter-faqs','/helpcenter-guides','/helpcenter-support'].includes(subManu) ? 'open' : ''}`}>
-                                        <li className={`${manu === '/helpcenter' ? 'active' : '' }`}><Link to="/helpcenter" className="sub-menu-item">Overview</Link></li>
-                                        <li className={`${manu === '/helpcenter-faqs' ? 'active' : '' }`}><Link to="/helpcenter-faqs" className="sub-menu-item">FAQs</Link></li>
-                                        <li className={`${manu === '/helpcenter-guides' ? 'active' : '' }`}><Link to="/helpcenter-guides" className="sub-menu-item">Guides</Link></li>
-                                        <li className={`${manu === '/helpcenter-support' ? 'active' : '' }`}><Link to="/helpcenter-support" className="sub-menu-item">Support</Link></li>
-                                    </ul>  
-                                </li>
-
-                                <li className={`has-submenu parent-menu-item ${['/auth-item', '/login','/signup','/forgot-password','/lock-screen'].includes(manu) ? 'active' : ''}`}><Link to="" onClick={()=>setSubManu(subManu === '/auth-item' ? '' : '/auth-item')}> Auth Pages </Link><span className="submenu-arrow"></span>
-                                    <ul className={`submenu ${['/auth-item', '/login','/signup','/forgot-password','/lock-screen'].includes(subManu) ? 'open' : ''}`}>
-                                        <li><Link to="/login" className="sub-menu-item"> Login</Link></li>
-                                        <li><Link to="/signup" className="sub-menu-item"> Signup</Link></li>
-                                        <li><Link to="/forgot-password" className="sub-menu-item"> Forgot Password</Link></li>
-                                        <li><Link to="/lock-screen" className="sub-menu-item"> Lock Screen</Link></li>
-                                    </ul> 
-                                </li>
-
-                                <li className={`has-submenu parent-menu-item ${['/utility-item', '/terms','/privacy'].includes(manu) ? 'active' : ''}`}><Link to="" onClick={()=>setSubManu(subManu === '/utility-item' ? '' : '/utility-item')}> Utility </Link><span className="submenu-arrow"></span>
-                                    <ul className={`submenu ${['/utility-item', '/terms','/privacy'].includes(subManu) ? 'open' : ''}`}>
-                                        <li className={`${manu === '/terms' ? 'active' : '' }`}><Link to="/terms" className="sub-menu-item">Terms of Services</Link></li>
-                                        <li className={`${manu === '/privacy' ? 'active' : '' }`}><Link to="/privacy" className="sub-menu-item">Privacy Policy</Link></li>
-                                    </ul>  
-                                </li>
-
-                                <li className={`has-submenu parent-menu-item ${['/special-item', '/comingsoon','/maintenance','/404'].includes(manu) ? 'active' : ''}`}><Link to="" onClick={()=>setSubManu(subManu === '/special-item' ? '' : '/special-item')}> Special </Link><span className="submenu-arrow"></span>
-                                    <ul className={`submenu ${['/special-item', '/comingsoon','/maintenance','/404'].includes(subManu) ? 'open' : ''}`}>
-                                        <li><Link to="/comingsoon" className="sub-menu-item"> Coming Soon</Link></li>
-                                        <li><Link to="/maintenance" className="sub-menu-item"> Maintenance</Link></li>
-                                        <li><Link to="/404" className="sub-menu-item"> 404!</Link></li>
-                                    </ul> 
-                                </li>
-                            </ul>
-                        </li>
-
-                        <li className={`has-submenu parent-menu-item ${['/blogs', '/blog-standard','/blog-detail', '/blog-item'].includes(manu) ? 'active' : ''}`}>
-                            <Link to="" onClick={()=>setSubManu(subManu === '/blog-item' ? '' : '/blog-item')}>Blog</Link><span className="menu-arrow"></span>
-                            <ul className={`submenu ${['/blogs', '/blog-standard','/blog-detail','/blog-item'].includes(subManu) ? 'open' : ''}`}>
-                                <li className={`${manu === '/blogs' ? 'active' : '' }`}><Link to="/blogs" className="sub-menu-item"> Blogs</Link></li>
-                                <li className={`${manu === '/blog-standard' ? 'active' : '' }`}><Link to="/blog-standard" className="sub-menu-item"> Blog Standard</Link></li>
-                                <li className={`${manu === '/blog-detail' ? 'active' : '' }`}><Link to="/blog-detail" className="sub-menu-item"> Blog Detail</Link></li>
-                            </ul> 
-                        </li>
-
-                        <li className={`${manu === '/contact' ? 'active' : '' }`}><Link to="/contact" className="sub-menu-item">Contact Us</Link></li>
+                        {renderMenuItems(menuItems)}
                     </ul>
                 </div>
             </div>

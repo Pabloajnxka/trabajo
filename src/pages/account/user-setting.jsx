@@ -15,7 +15,7 @@ export default function UserSetting(){
 
         <section className="relative lg:pb-24 pb-16 md:mt-[84px] mt-[70px]">
             <div className="md:container container-fluid relative">
-                <div className="relative overflow-hidden md:rounded-md shadow dark:shadow-gray-800 h-52 bg-[url('../../assets/images/bg/cta.jpg')] bg-center bg-no-repeat bg-cover"></div>
+                <div className="relative overflow-hidden md:rounded-md shadow dark:shadow-gray-800 h-52 bg-[url('../images/bg/cta.jpg')] bg-center bg-no-repeat bg-cover"></div>
             </div>
 
             <div className="container relative md:mt-24 mt-16">
