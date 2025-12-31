@@ -70,6 +70,15 @@ export default function PaymentReturn() {
               <Link to="/grid" className="text-slate-700 dark:text-slate-200 font-semibold hover:underline">
                 Seguir explorando
               </Link>
+              {!loading && !error && purchase && (
+                <Link
+                  to={`/user-invoice?purchase_id=${purchase.id}`}
+                  state={{ purchase }}
+                  className="text-white bg-red-500 hover:bg-red-600 font-semibold px-3 py-2 rounded-md"
+                >
+                  Ver comprobante
+                </Link>
+              )}
             </div>
           </div>
         </div>

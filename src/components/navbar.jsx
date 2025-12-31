@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef  } from 'react';
 import { Link } from "react-router-dom";
 
-import logoDark from "../assets/images/logo-dark.png"
-import logoLight from "../assets/images/logo-light.png"
-import logoWhite from "../assets/images/logo-white.png"
+import logoDark from "../assets/images/logo-dark.svg"
+import logoLight from "../assets/images/logo-light.svg"
+import logoWhite from "../assets/images/logo-white.svg"
 import userImg from '../assets/images/client/16.jpg'
 
 import {FiSearch, FiUser, FiHelpCircle, FiSettings, FiLogOut} from '../assets/icons/vander'

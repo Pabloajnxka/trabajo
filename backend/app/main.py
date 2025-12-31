@@ -10,7 +10,7 @@ from .payments import init_transaction, confirm_transaction
 
 Base.metadata.create_all(bind=engine)  # swap for Alembic in production
 
-app = FastAPI(title="Travosy API", version="0.1.0")
+app = FastAPI(title="Chile-Turismo.cl API", version="0.1.0")
 
 # Permitir frontend local; ajustar dominios según despliegue
 app.add_middleware(

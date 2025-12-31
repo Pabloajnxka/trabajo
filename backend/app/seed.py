@@ -42,7 +42,7 @@ RAW_PACKAGES: List[Dict] = [
         ],
         "faqs": [
             {"question": "¿Cómo funciona?", "answer": "Existen muchas variantes de pasajes de Lorem Ipsum disponibles, pero la mayoría han sufrido algún tipo de alteración."},
-            {"question": "¿Necesito un diseñador para usar Travosy?", "answer": "Existen muchas variantes de pasajes de Lorem Ipsum disponibles, pero la mayoría han sufrido algún tipo de alteración."},
+            {"question": "¿Necesito un diseñador para usar Chile-Turismo.cl?", "answer": "Existen muchas variantes de pasajes de Lorem Ipsum disponibles, pero la mayoría han sufrido algún tipo de alteración."},
             {"question": "¿Qué debo hacer para comenzar a vender?", "answer": "Existen muchas variantes de pasajes de Lorem Ipsum disponibles, pero la mayoría han sufrido algún tipo de alteración."},
             {"question": "¿Qué sucede cuando recibo un pedido?", "answer": "Existen muchas variantes de pasajes de Lorem Ipsum disponibles, pero la mayoría han sufrido algún tipo de alteración."},
             {"question": "¿Cómo funciona?", "answer": "Existen muchas variantes de pasajes de Lorem Ipsum disponibles, pero la mayoría han sufrido algún tipo de alteración."},

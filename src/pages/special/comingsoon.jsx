@@ -39,7 +39,7 @@ export default function Comingsoon(){
                         </div>
                         <div className="title-heading text-center my-auto">
                             <h1 className="text-white mt-3 mb-6 md:text-5xl text-3xl font-bold">We Are Coming Soon...</h1>
-                            <p className="text-white/70 text-lg max-w-xl mx-auto">Start working with Travosy that can provide everything you need to generate awareness, drive traffic, connect.</p>
+                            <p className="text-white/70 text-lg max-w-xl mx-auto">Start working with Chile-Turismo.cl that can provide everything you need to generate awareness, drive traffic, connect.</p>
                         
                             <div id="countdown">
                                 <ul className="count-down list-none inline-block text-white text-center mt-8 m-6">
@@ -52,7 +52,7 @@ export default function Comingsoon(){
                             </div>
                         </div>
                         <div className="text-center">
-                            <p className="mb-0 text-slate-400">© {new Date().getFullYear()} Travosy. Design & Develop with <i className="mdi mdi-heart text-red-600"></i> by <Link to="https://shreethemes.in/" target="_blank" className="text-reset">Shreethemes</Link>.</p>
+                            <p className="mb-0 text-slate-400">© {new Date().getFullYear()} Chile-Turismo.cl. Design & Develop with <i className="mdi mdi-heart text-red-600"></i> by <Link to="https://shreethemes.in/" target="_blank" className="text-reset">Shreethemes</Link>.</p>
                         </div>
                     </div>
                 </div>

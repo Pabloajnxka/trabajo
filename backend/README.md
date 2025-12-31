@@ -1,6 +1,6 @@
 # Backend Python (FastAPI + MySQL)
 
-Backend ligero en FastAPI para exponer los datos de viajes de Travosy usando MySQL y SQLAlchemy 2. Incluye modelos, CRUD básicos y esquemas Pydantic listos para conectarse al frontend React.
+Backend ligero en FastAPI para exponer los datos de viajes de Chile-Turismo.cl usando MySQL y SQLAlchemy 2. Incluye modelos, CRUD básicos y esquemas Pydantic listos para conectarse al frontend React.
 
 ## Stack y estructura
 - FastAPI + Uvicorn para API HTTP.

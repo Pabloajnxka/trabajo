@@ -201,7 +201,7 @@ export const packages = [
             },
             {
                 id: 2,
-                title: '¿Necesito un diseñador para usar Travosy?',
+                title: '¿Necesito un diseñador para usar Chile-Turismo.cl?',
                 desc: 'Existen muchas variantes de pasajes de Lorem Ipsum disponibles, pero la mayoría han sufrido algún tipo de alteración.'
             },
             {
@@ -452,7 +452,7 @@ export const blogData = [
         id:1,
         image:blog1,
         date:'13th Sep 2024',
-        title:'This Spanish city is a feast for the eyes: Travosy',
+        title:'This Spanish city is a feast for the eyes: Chile-Turismo.cl',
         desc:'This is required when, for example, the final text is not yet available.',
         tag:'Travel'
     },
@@ -468,7 +468,7 @@ export const blogData = [
         id:3,
         image:blog3,
         date:'29th Dec 2024',
-        title:'When you visit the Eternal Rome City: Travosy',
+        title:'When you visit the Eternal Rome City: Chile-Turismo.cl',
         desc:'This is required when, for example, the final text is not yet available.',
         tag:'Tourist'
     },
@@ -592,7 +592,7 @@ export const faqData = [
     },
     {
         id:2,
-        title:'Do I need a designer to use Travosy ?',
+        title:'Do I need a designer to use Chile-Turismo.cl ?',
         desc:'There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form.'
     },
     {
@@ -730,7 +730,7 @@ export const guidesData = [
     {
         title:'Your listings',
         subData:[
-            'Updating your listing','Neighbourhoods','Listing photos & photography','Travosy Plus','API-connected software'
+            'Updating your listing','Neighbourhoods','Listing photos & photography','Chile-Turismo.cl Plus','API-connected software'
         ]
     },
     {
@@ -742,7 +742,7 @@ export const guidesData = [
     {
         title:'Your reservations',
         subData:[
-            'Travosy safely','Travosy Experiences and Adventures','Changing a reservation','Cancelling a reservation','Long-term reservations'
+            'Chile-Turismo.cl safely','Chile-Turismo.cl Experiences and Adventures','Changing a reservation','Cancelling a reservation','Long-term reservations'
         ]
     },
     {

@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-import logoLight from '../assets/images/logo-light.png'
+import logoLight from '../assets/images/logo-light.svg'
 
 import { footerCompany, footerSocial } from "../data/data";
 import {FiMapPin, FiMail, FiPhone} from '../assets/icons/vander'
@@ -33,7 +33,7 @@ export default function Footer(){
                                 <div className="lg:col-span-3 md:col-span-4">
                                     <div className="lg:ms-8">
                                         <h5 className="tracking-[1px] text-gray-100 font-semibold">Office</h5>
-                                        <h5 className="tracking-[1px] text-gray-100 mt-6">Travosy Tour & Travels</h5>
+                                        <h5 className="tracking-[1px] text-gray-100 mt-6">Chile-Turismo.cl Tour & Travels</h5>
 
                                         <div className="flex mt-4">
                                             <FiMapPin className="size-4 text-red-500 me-2 mt-1"></FiMapPin>
@@ -98,7 +98,7 @@ export default function Footer(){
                 <div className="container relative text-center">
                     <div className="grid grid-cols-1">
                         <div className="text-center">
-                            <p className="mb-0">© {new Date().getFullYear()} Travosy. Design & Develop with <i className="mdi mdi-heart text-red-600"></i> by <Link to="https://shreethemes.in/" target="_blank" className="text-reset">Shreethemes</Link>.</p>
+                            <p className="mb-0">© {new Date().getFullYear()} Chile-Turismo.cl. Design & Develop with <i className="mdi mdi-heart text-red-600"></i> by <Link to="https://shreethemes.in/" target="_blank" className="text-reset">Shreethemes</Link>.</p>
                         </div>
                     </div>
                 </div>

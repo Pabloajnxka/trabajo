@@ -71,3 +71,8 @@ export async function createHold(departureId, payload) {
   });
   return handleResponse(res);
 }
+
+export async function fetchPurchase(id) {
+  const res = await fetch(`${API_BASE_URL}/payments/${id}`);
+  return handleResponse(res);
+}
